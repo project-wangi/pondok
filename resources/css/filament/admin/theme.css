@@ -2299,6 +2299,82 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Pengaturan tarif gaji --------------------------------------- */
+
+.pengaturan-gaji-page .pengaturan-gaji-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem 1.25rem;
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-field {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-field label {
+    color: var(--presensi-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-input {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--pondok-border);
+    border-radius: 0.5rem;
+    background-color: #ffffff;
+    color: var(--presensi-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    appearance: textfield;
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-input:focus-visible {
+    outline: 2px solid var(--pondok-accent);
+    outline-offset: 2px;
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-help {
+    color: var(--presensi-muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--pondok-border);
+}
+
+.pengaturan-gaji-page .pengaturan-gaji-actions > p {
+    max-width: 42rem;
+}
+
+.fi.dark .pengaturan-gaji-page .pengaturan-gaji-input {
+    background-color: var(--gray-900, #111827);
+    color: var(--gray-100, #f3f4f6);
+}
+
+@media (max-width: 48rem) {
+    .pengaturan-gaji-page .pengaturan-gaji-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
 .gaji-page .gaji-table .gaji-no {
     width: 3rem;
     text-align: center;

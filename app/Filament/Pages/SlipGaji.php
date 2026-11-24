@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Guru;
+use App\Models\PengaturanGaji;
 use App\Models\SiteSetting;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -110,6 +111,7 @@ class SlipGaji extends Page
     public static function komponenRincian(array $rincian): array
     {
         $rupiah = fn (int $value): string => 'Rp '.number_format($value, 0, ',', '.');
+        $tarifRupiah = fn (int $value): string => 'Rp'.number_format($value, 0, ',', '.');
         $angka = function (float $value): string {
             $formatted = rtrim(rtrim(number_format($value, 2, ',', '.'), '0'), ',');
 
@@ -127,15 +129,17 @@ class SlipGaji extends Page
                 $rincian['peminatan_items'],
             ));
 
+        $tarif = PengaturanGaji::current();
+
         $komponen = [
             [
                 'label' => 'Mengajar',
-                'rincian' => $angka($rincian['jp']).' JP × Rp10.000',
+                'rincian' => $angka($rincian['jp']).' JP × '.$tarifRupiah($tarif->honor_per_jp),
                 'jumlah' => $rupiah($rincian['mengajar']),
             ],
             [
                 'label' => 'Transport',
-                'rincian' => $angka($rincian['jarak_rumah']).' km × Rp1.000 × '.$rincian['hari_hadir'].' hari hadir',
+                'rincian' => $angka($rincian['jarak_rumah']).' km × '.$tarifRupiah($tarif->transport_per_km).' × '.$rincian['hari_hadir'].' hari hadir',
                 'jumlah' => $rupiah($rincian['transport']),
             ],
             [
@@ -145,7 +149,7 @@ class SlipGaji extends Page
             ],
             [
                 'label' => 'Rapat',
-                'rincian' => $rincian['rapat_count'].' rapat × Rp20.000',
+                'rincian' => $rincian['rapat_count'].' rapat × '.$tarifRupiah($tarif->honor_rapat),
                 'jumlah' => $rupiah($rincian['rapat']),
             ],
             [
@@ -155,12 +159,12 @@ class SlipGaji extends Page
             ],
             [
                 'label' => 'Piket',
-                'rincian' => $rincian['piket_count'].' hari × Rp10.000',
+                'rincian' => $rincian['piket_count'].' hari × '.$tarifRupiah($tarif->honor_piket),
                 'jumlah' => $rupiah($rincian['piket']),
             ],
             [
                 'label' => 'Potongan Donasi',
-                'rincian' => $rincian['donasi_anak'].' anak × Rp50.000',
+                'rincian' => $rincian['donasi_anak'].' anak × '.$tarifRupiah($tarif->potongan_donasi_per_anak),
                 'jumlah' => '- '.$rupiah($rincian['donasi']),
             ],
         ];

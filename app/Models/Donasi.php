@@ -7,8 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Donasi extends Model
 {
-    public const NOMINAL_PER_ANAK = 50000;
-
     protected $table = 'donasis';
 
     protected $fillable = [
@@ -28,7 +26,7 @@ class Donasi extends Model
 
     public function getNominalAttribute(): int
     {
-        return (int) $this->jumlah_anak * self::NOMINAL_PER_ANAK;
+        return (int) $this->jumlah_anak * PengaturanGaji::current()->potongan_donasi_per_anak;
     }
 
     /** @return BelongsTo<Guru, $this> */

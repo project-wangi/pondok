@@ -20,8 +20,10 @@
             </label>
 
             <p class="gaji-note">
-                Honor mengajar Rp10.000/JP (40 menit) · transport Rp1.000/km/hari hadir · rapat Rp20.000 ·
-                piket Rp10.000 · potongan donasi Rp50.000/anak. Peminatan memakai nominal jenis × jumlah absensi peminatan.
+                Honor mengajar {{ $rupiah($tarif->honor_per_jp) }}/JP ({{ $tarif->menit_per_jp }} menit) ·
+                transport {{ $rupiah($tarif->transport_per_km) }}/km/hari hadir · rapat {{ $rupiah($tarif->honor_rapat) }} ·
+                piket {{ $rupiah($tarif->honor_piket) }} · potongan donasi {{ $rupiah($tarif->potongan_donasi_per_anak) }}/anak.
+                Peminatan memakai nominal jenis × jumlah absensi peminatan.
                 Hari hadir dihitung dari sesi mengajar berpresensi, absensi guru (masuk), piket, peminatan, dan rapat.
             </p>
 
@@ -115,12 +117,12 @@
 
             <p class="gaji-help">
                 JP mengajar hanya dihitung dari sesi yang sudah memiliki presensi siswa
-                (durasi jam mulai sampai jam selesai, 1 JP = 40 menit). Transport = jarak rumah × Rp1.000 ×
-                jumlah hari hadir, yaitu tanggal unik saat guru mengajar yang sudah berpresensi siswa,
-                absensi guru (masuk), piket, peminatan, atau rapat. Piket dihitung dari jumlah hari piket yang dicatat.
-                Peminatan = nominal jenis × jumlah absensi peminatan pada bulan berjalan. Potongan donasi = jumlah anak pada
-                donasi bulan berjalan × Rp50.000 dan mengurangi total gaji. Jabatan bersifat bulanan, jadi tetap muncul pada
-                bulan tanpa kegiatan.
+                (durasi jam mulai sampai jam selesai, 1 JP = {{ $tarif->menit_per_jp }} menit). Transport = jarak rumah ×
+                {{ $rupiah($tarif->transport_per_km) }} × jumlah hari hadir, yaitu tanggal unik saat guru mengajar yang sudah
+                berpresensi siswa, absensi guru (masuk), piket, peminatan, atau rapat. Piket dihitung dari jumlah hari piket
+                yang dicatat. Peminatan = nominal jenis × jumlah absensi peminatan pada bulan berjalan. Potongan donasi =
+                jumlah anak pada donasi bulan berjalan × {{ $rupiah($tarif->potongan_donasi_per_anak) }} dan mengurangi total
+                gaji. Jabatan bersifat bulanan, jadi tetap muncul pada bulan tanpa kegiatan.
             </p>
 
             <footer class="gaji-signatures">

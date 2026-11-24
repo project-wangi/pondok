@@ -2,6 +2,7 @@
 
 namespace App\Filament\Exports;
 
+use App\Models\PengaturanGaji;
 use App\Models\SiteSetting;
 use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Cell\EmptyCell;
@@ -163,9 +164,9 @@ class GajiGuruWorkbook
 
             $add([], $base, 8);
             $add([
-                'JP mengajar dihitung dari sesi yang sudah memiliki presensi siswa (1 JP = 40 menit). '
+                'JP mengajar dihitung dari sesi yang sudah memiliki presensi siswa (1 JP = '.PengaturanGaji::current()->menit_per_jp.' menit). '
                 .'Transport dihitung dari hari hadir: tanggal unik mengajar yang sudah berpresensi siswa, '
-                .'absensi guru, piket, peminatan, atau rapat. Potongan donasi dihitung dari jumlah anak × Rp50.000 '
+                .'absensi guru, piket, peminatan, atau rapat. Potongan donasi dihitung dari jumlah anak × Rp'.number_format(PengaturanGaji::current()->potongan_donasi_per_anak, 0, ',', '.').' '
                 .'dan mengurangi total gaji.',
             ], $leftWrap, 32, [[0, self::LAST_COLUMN]]);
         } finally {

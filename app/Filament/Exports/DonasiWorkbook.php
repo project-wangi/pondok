@@ -3,6 +3,7 @@
 namespace App\Filament\Exports;
 
 use App\Models\Donasi;
+use App\Models\PengaturanGaji;
 use App\Models\SiteSetting;
 use Illuminate\Database\Eloquent\Collection;
 use OpenSpout\Common\Entity\Cell\EmptyCell;
@@ -139,7 +140,7 @@ class DonasiWorkbook
 
             $add([], $base, 8);
             $add([
-                'Nominal dihitung otomatis: jumlah anak × Rp50.000. Data mengikuti pencarian dan filter yang aktif saat ekspor.',
+                'Nominal dihitung otomatis: jumlah anak × Rp'.number_format(PengaturanGaji::current()->potongan_donasi_per_anak, 0, ',', '.').'. Data mengikuti pencarian dan filter yang aktif saat ekspor.',
             ], $leftWrap, 32, [[0, self::LAST_COLUMN]]);
         } finally {
             $writer->close();

@@ -10,6 +10,7 @@ use App\Models\AbsenRapat;
 use App\Models\Donasi;
 use App\Models\Guru;
 use App\Models\Jabatan;
+use App\Models\PengaturanGaji;
 use App\Models\SesiMengajar;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -23,16 +24,6 @@ use UnitEnum;
 
 class GajiGuru extends Page
 {
-    public const HONOR_PER_JP = 10000;
-
-    public const MENIT_PER_JP = 40;
-
-    public const TRANSPORT_PER_KM_PER_KEHADIRAN = 1000;
-
-    public const HONOR_RAPAT = 20000;
-
-    public const HONOR_PIKET = 10000;
-
     /** @var array<int, string> */
     public const BULAN = [
         1 => 'Januari',
@@ -110,6 +101,9 @@ class GajiGuru extends Page
         $start = CarbonImmutable::create($this->tahun, $this->bulan, 1)->startOfMonth();
         $from = $start->toDateString();
         $until = $start->addMonth()->toDateString();
+
+        $tarif = PengaturanGaji::current();
+        $menitPerJp = $tarif->menitPerJp();
 
         $teachingMinutes = [];
 
@@ -192,17 +186,17 @@ class GajiGuru extends Page
 
         foreach ($teachers as $guru) {
             $minutes = (int) ($teachingMinutes[$guru->id] ?? 0);
-            $jp = $minutes / self::MENIT_PER_JP;
+            $jp = $minutes / $menitPerJp;
             $attendanceDays = count($attendanceDates[$guru->id] ?? []);
             $distance = (float) ($guru->jarak_rumah ?? 0);
 
-            $mengajar = (int) round($jp * self::HONOR_PER_JP);
-            $transport = (int) round($distance * self::TRANSPORT_PER_KM_PER_KEHADIRAN * $attendanceDays);
+            $mengajar = (int) round($jp * $tarif->honor_per_jp);
+            $transport = (int) round($distance * $tarif->transport_per_km * $attendanceDays);
             $jabatan = (int) ($positionTotals[$guru->id] ?? 0);
-            $rapat = (int) ($meetingCounts[$guru->id] ?? 0) * self::HONOR_RAPAT;
+            $rapat = (int) ($meetingCounts[$guru->id] ?? 0) * $tarif->honor_rapat;
             $peminatan = (int) ($specializationTotals[$guru->id] ?? 0);
-            $piket = (int) ($picketCounts[$guru->id] ?? 0) * self::HONOR_PIKET;
-            $donasi = (int) ($donationChildren[$guru->id] ?? 0) * Donasi::NOMINAL_PER_ANAK;
+            $piket = (int) ($picketCounts[$guru->id] ?? 0) * $tarif->honor_piket;
+            $donasi = (int) ($donationChildren[$guru->id] ?? 0) * $tarif->potongan_donasi_per_anak;
             $total = $mengajar + $transport + $jabatan + $rapat + $peminatan + $piket - $donasi;
 
             $rows[] = [
@@ -248,6 +242,9 @@ class GajiGuru extends Page
         $from = $start->toDateString();
         $until = $start->addMonth()->toDateString();
 
+        $tarif = PengaturanGaji::current();
+        $menitPerJp = $tarif->menitPerJp();
+
         $sessions = SesiMengajar::query()
             ->where('tanggal', '>=', $from)
             ->where('tanggal', '<', $until)
@@ -265,7 +262,7 @@ class GajiGuru extends Page
             }
         }
 
-        $jp = $minutes / self::MENIT_PER_JP;
+        $jp = $minutes / $menitPerJp;
         $dayCount = count(self::attendanceDates($from, $until, $guru->id)[$guru->id] ?? []);
         $distance = (float) ($guru->jarak_rumah ?? 0);
 
@@ -315,13 +312,13 @@ class GajiGuru extends Page
             ->values()
             ->all();
 
-        $mengajar = (int) round($jp * self::HONOR_PER_JP);
-        $transport = (int) round($distance * self::TRANSPORT_PER_KM_PER_KEHADIRAN * $dayCount);
+        $mengajar = (int) round($jp * $tarif->honor_per_jp);
+        $transport = (int) round($distance * $tarif->transport_per_km * $dayCount);
         $jabatan = (int) $positions->sum('gaji');
-        $rapat = $meetingCount * self::HONOR_RAPAT;
+        $rapat = $meetingCount * $tarif->honor_rapat;
         $peminatan = array_sum(array_column($specializationItems, 'total'));
-        $piket = $picketCount * self::HONOR_PIKET;
-        $donasi = $donationChildren * Donasi::NOMINAL_PER_ANAK;
+        $piket = $picketCount * $tarif->honor_piket;
+        $donasi = $donationChildren * $tarif->potongan_donasi_per_anak;
 
         return [
             'guru_id' => $guru->id,
@@ -478,6 +475,7 @@ class GajiGuru extends Page
 
         return [
             'rekap' => $this->rekap(),
+            'tarif' => PengaturanGaji::current(),
             'bendahara' => $penandatangan['bendahara'],
             'kepalaSekolah' => $penandatangan['kepalaSekolah'],
             'bulanOptions' => self::BULAN,
