@@ -25,6 +25,7 @@ use Database\Factories\SesiMengajarFactory;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Permission\Models\Permission;
@@ -348,9 +349,9 @@ test('shows every subject while only filling scores that were submitted', functi
     $component = Livewire::test(RaporAdmin::class)
         ->call('pilihKelas', $data['kelas']->id)
         ->call('pilihMurid', $data['siswa']['ahmad']->id)
-        ->assertSee('LAPORAN HASIL BELAJAR')
-        ->assertSee('UJIAN AKHIR SEMESTER GANJIL 2026/2027')
-        ->assertSee('NISM')
+        ->assertSee('كشف الدرجات')
+        ->assertSee('لامتحان الفصل الدراسي')
+        ->assertSee('NIM')
         ->assertSee('Ust. Wali')
         ->assertSee('Ust. Kepala')
         ->assertSee('Bapak Ahmad')
@@ -412,8 +413,8 @@ test('prints the report from a standalone page with its own print action', funct
         'tahun_ajaran' => '2026/2027',
     ]))
         ->assertOk()
-        ->assertSee('LAPORAN HASIL BELAJAR')
-        ->assertSee('UJIAN AKHIR SEMESTER GANJIL 2026/2027')
+        ->assertSee('كشف الدرجات')
+        ->assertSee('لامتحان الفصل الدراسي')
         ->assertSee('Ahmad')
         ->assertSee('Ust. Wali')
         ->assertSee('Ust. Kepala')
@@ -593,7 +594,7 @@ test('embeds the school logo on the report sheet and in the excel export', funct
     $component = Livewire::test(RaporAdmin::class)
         ->call('pilihKelas', $data['kelas']->id)
         ->call('pilihMurid', $data['siswa']['ahmad']->id)
-        ->assertSee('rapor-sheet-logo')
+        ->assertSee('rapor-doc-cop-logo')
         ->assertSee('website/school-logo.png')
         ->call('export')
         ->assertFileDownloaded('rapor-001-ganjil-2026-2027.xlsx');
@@ -631,6 +632,165 @@ test('excludes non active students from the class ranking', function () {
         ->assertSee('Bilal');
 });
 
+test('groups oral exam subjects and shows bilingual columns', function () {
+    $this->actingAs(raporAdminUser());
+    $data = raporAdminScenario();
+    $data['mapel']['arab']->update(['kategori' => 'lisan']);
+
+    $component = Livewire::test(RaporAdmin::class)
+        ->call('pilihKelas', $data['kelas']->id)
+        ->call('pilihMurid', $data['siswa']['ahmad']->id)
+        ->assertSee('UJIAN LISAN')
+        ->assertSee('امتحان شفهي')
+        ->assertSee('رِيَاضِيَّاتٌ')
+        ->assertSee('Sembilan Puluh');
+
+    $rapor = $component->viewData('rapor');
+
+    expect(collect($rapor['subjects_reguler'])->pluck('nama')->all())->toBe(['Matematika'])
+        ->and(collect($rapor['subjects_lisan'])->pluck('nama')->all())->toBe(['Bahasa Arab'])
+        ->and(collect($rapor['subjects_reguler'])->first())->toMatchArray([
+            'nomor' => 1,
+            'nomor_arab' => '١',
+            'nama_ar' => 'رِيَاضِيَّاتٌ',
+            'terbilang' => 'Sembilan Puluh',
+            'lafal_ar' => 'تِسْعُونَ',
+            'angka_arab' => '٩٠',
+        ])
+        ->and(collect($rapor['subjects_lisan'])->first())->toMatchArray([
+            'nomor' => 2,
+            'nomor_arab' => '٢',
+            'nama_ar' => 'اللُّغَةُ الْعَرَبِيَّةُ',
+            'terbilang' => 'Tujuh Puluh',
+        ])
+        ->and($rapor['predikat'])->toBe('Jayyid Jiddan')
+        ->and($rapor['predikat_ar'])->toBe('جَيِّدٌ جِدًّا')
+        ->and($rapor['keputusan'])->toBe('Naik')
+        ->and($rapor['keputusan_ar'])->toBe('مَنْقُوْلٌ')
+        ->and($rapor['rata_rata_arab'])->toBe('٨٠');
+});
+
+test('uses the predicate thresholds configured by the admin', function () {
+    $this->actingAs(raporAdminUser());
+    $data = raporAdminScenario();
+
+    SiteSetting::factory()->create([
+        'predikat_mumtaz_min' => 85,
+        'predikat_jayyid_jiddan_min' => 82,
+        'predikat_jayyid_min' => 80,
+    ]);
+
+    $component = Livewire::test(RaporAdmin::class)
+        ->call('pilihKelas', $data['kelas']->id)
+        ->call('pilihMurid', $data['siswa']['ahmad']->id);
+
+    expect($component->viewData('rapor')['predikat'])->toBe('Jayyid');
+});
+
+test('rejects predicate thresholds that are not strictly descending', function () {
+    expect(fn () => SiteSetting::factory()->create([
+        'predikat_mumtaz_min' => 70,
+        'predikat_jayyid_jiddan_min' => 80,
+    ]))->toThrow(ValidationException::class);
+});
+
+test('uses the school name and principal of the class unit', function () {
+    $this->actingAs(raporAdminUser());
+
+    SiteSetting::factory()->create([
+        'school_name' => "Yayasan Pondok Pesantren As-Syafi'iyah",
+        'foundation_name_ar' => 'Yayasan Arab Uji',
+        'school_name_ma_ar' => 'Madrasah Aliyah Uji',
+        'school_name_mts_ar' => 'Madrasah Tsanawiyah Uji',
+        'location_ar' => 'Lokasi Uji',
+        'sign_place_ar' => 'Tempat Uji',
+    ]);
+
+    $kepala = Jabatan::create(['nama_jabatan' => 'Kepala Sekolah', 'gaji' => 0]);
+
+    $kepalaMts = GuruFactory::new()->create([
+        'user_id' => User::factory()->create(['name' => 'Kepala MTs'])->id,
+        'unit' => 'MTs',
+    ]);
+    $kepalaMts->jabatans()->attach($kepala->id);
+
+    $kepalaMa = GuruFactory::new()->create([
+        'user_id' => User::factory()->create(['name' => 'Kepala MA'])->id,
+        'unit' => 'MA',
+    ]);
+    $kepalaMa->jabatans()->attach($kepala->id);
+
+    $kelasMts = KelasFactory::new()->create(['nama_kelas' => 'VII', 'unit' => 'MTs']);
+    $muridMts = MuridFactory::new()->create(['kelas_id' => $kelasMts->id, 'nama' => 'Siswa MTs']);
+    $kelasMa = KelasFactory::new()->create(['nama_kelas' => 'X', 'unit' => 'MA']);
+    $muridMa = MuridFactory::new()->create(['kelas_id' => $kelasMa->id, 'nama' => 'Siswa MA']);
+
+    $raporMts = (new RaporAdmin)->laporanCetak($kelasMts, $muridMts, ['semester' => 'Ganjil', 'tahun_ajaran' => '2026/2027']);
+    $raporMa = (new RaporAdmin)->laporanCetak($kelasMa, $muridMa, ['semester' => 'Ganjil', 'tahun_ajaran' => '2026/2027']);
+
+    expect($raporMts['foundation_ar'])->toBe('Yayasan Arab Uji')
+        ->and($raporMts['school_name_ar'])->toBe('Madrasah Tsanawiyah Uji')
+        ->and($raporMts['kepala_madrasah'])->toBe('Kepala MTs')
+        ->and($raporMts['class_ar'])->toBe('الفصل السابع')
+        ->and($raporMa['school_name_ar'])->toBe('Madrasah Aliyah Uji')
+        ->and($raporMa['kepala_madrasah'])->toBe('Kepala MA')
+        ->and($raporMa['class_ar'])->toBe('الفصل العاشر');
+});
+
+test('prints report for mts and ma with their own school name and principal', function () {
+    $this->actingAs(raporAdminUser());
+
+    SiteSetting::factory()->create([
+        'school_name' => 'Yayasan Uji',
+        'foundation_name_ar' => 'Yayasan Arab Uji',
+        'school_name_ma_ar' => 'Madrasah Aliyah Uji',
+        'school_name_mts_ar' => 'Madrasah Tsanawiyah Uji',
+    ]);
+
+    $jabatan = Jabatan::create(['nama_jabatan' => 'Kepala Sekolah', 'gaji' => 0]);
+
+    $kepalaMts = GuruFactory::new()->create([
+        'user_id' => User::factory()->create(['name' => 'Kepala MTs'])->id,
+        'unit' => 'MTs',
+    ]);
+    $kepalaMts->jabatans()->attach($jabatan->id);
+
+    $kepalaMa = GuruFactory::new()->create([
+        'user_id' => User::factory()->create(['name' => 'Kepala MA'])->id,
+        'unit' => 'MA',
+    ]);
+    $kepalaMa->jabatans()->attach($jabatan->id);
+
+    $kelasMts = KelasFactory::new()->create(['nama_kelas' => 'VII', 'unit' => 'MTs']);
+    $muridMts = MuridFactory::new()->create(['kelas_id' => $kelasMts->id, 'nama' => 'Siswa MTs']);
+    $kelasMa = KelasFactory::new()->create(['nama_kelas' => 'X', 'unit' => 'MA']);
+    $muridMa = MuridFactory::new()->create(['kelas_id' => $kelasMa->id, 'nama' => 'Siswa MA']);
+
+    $this->get(route('rapor.print', [
+        'kelas' => $kelasMts->id,
+        'murid' => $muridMts->id,
+        'semester' => 'Ganjil',
+        'tahun_ajaran' => '2026/2027',
+    ]))
+        ->assertOk()
+        ->assertSee('Madrasah Tsanawiyah Uji')
+        ->assertSee('Kepala MTs')
+        ->assertSee('الفصل السابع')
+        ->assertDontSee('Kepala MA');
+
+    $this->get(route('rapor.print', [
+        'kelas' => $kelasMa->id,
+        'murid' => $muridMa->id,
+        'semester' => 'Ganjil',
+        'tahun_ajaran' => '2026/2027',
+    ]))
+        ->assertOk()
+        ->assertSee('Madrasah Aliyah Uji')
+        ->assertSee('Kepala MA')
+        ->assertSee('الفصل العاشر')
+        ->assertDontSee('Kepala MTs');
+});
+
 test('shows the homeroom class field only when Wali Kelas is selected', function () {
     $admin = User::factory()->create();
     $guru = raporGuruWithPermission($admin);
@@ -649,6 +809,25 @@ test('shows the homeroom class field only when Wali Kelas is selected', function
         ->assertHasNoFormErrors();
 
     expect($guru->fresh()->kelas_id)->toBe($kelas->id);
+});
+
+test('shows the school unit field only when Kepala Sekolah is selected', function () {
+    $admin = User::factory()->create();
+    $guru = raporGuruWithPermission($admin);
+    $bendahara = Jabatan::create(['nama_jabatan' => 'Bendahara', 'gaji' => 500000]);
+    $kepala = Jabatan::create(['nama_jabatan' => 'Kepala Sekolah', 'gaji' => 0]);
+    $this->actingAs($admin);
+
+    Livewire::test(EditGuru::class, ['record' => $guru->getRouteKey()])
+        ->fillForm(['jabatans' => [$bendahara->id]])
+        ->assertFormFieldHidden('unit')
+        ->fillForm(['jabatans' => [$kepala->id]])
+        ->assertFormFieldVisible('unit')
+        ->fillForm(['unit' => 'MTs'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($guru->fresh()->unit)->toBe('MTs');
 });
 
 test('treats every position named Wali Kelas as homeroom', function () {
@@ -730,7 +909,9 @@ test('filters reports by the selected semester and academic year', function () {
     $component = Livewire::test(RaporAdmin::class)
         ->call('pilihKelas', $data['kelas']->id)
         ->call('pilihMurid', $data['siswa']['ahmad']->id)
-        ->assertSee('UJIAN AKHIR SEMESTER GANJIL 2026/2027');
+        ->assertSee('لامتحان الفصل الدراسي')
+        ->assertSee('الأول')
+        ->assertSee('٢٠٢٦ - ٢٠٢٧');
 
     expect(collect($component->viewData('rapor')['subjects'])->firstWhere('nama', 'Matematika')['angka'])->toBe(90)
         ->and($component->viewData('tahunAjaranOptions'))->toContain('2025/2026')
@@ -738,7 +919,8 @@ test('filters reports by the selected semester and academic year', function () {
 
     $component->set('semester', 'Genap')
         ->set('tahunAjaran', '2025/2026')
-        ->assertSee('UJIAN AKHIR SEMESTER GENAP 2025/2026');
+        ->assertSee('الثاني')
+        ->assertSee('٢٠٢٥ - ٢٠٢٦');
 
     $rapor = $component->viewData('rapor');
     $matematika = collect($rapor['subjects'])->firstWhere('nama', 'Matematika');

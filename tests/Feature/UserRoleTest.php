@@ -100,7 +100,7 @@ test('lets the curriculum role open every school management resource', function 
     ];
 
     foreach ($resources as $resource) {
-        $this->get($resource::getUrl('index'))->assertOk();
+        $this->assertSame(200, $this->get($resource::getUrl('index'))->status(), $resource);
     }
 
     $this->get(KelasResource::getUrl('create'))->assertOk();

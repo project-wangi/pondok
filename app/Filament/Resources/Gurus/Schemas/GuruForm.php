@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Gurus\Schemas;
 
 use App\Models\Jabatan;
+use App\Models\Kelas;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -109,6 +110,17 @@ class GuruForm
                     ->helperText('Satu kelas hanya boleh memiliki satu wali kelas.')
                     ->disabled(fn (): bool => ! self::canManageAccount())
                     ->dehydrated(fn (): bool => self::canManageAccount()),
+                Select::make('unit')
+                    ->label('Sekolah yang Dipimpin')
+                    ->options(Kelas::UNITS)
+                    ->visible(fn (Get $get): bool => self::isKepalaSekolah($get('jabatans')))
+                    ->required(fn (Get $get): bool => self::canManageAccount() && self::isKepalaSekolah($get('jabatans')))
+                    ->unique(ignoreRecord: true)
+                    ->dehydratedWhenHidden()
+                    ->dehydrateStateUsing(fn (mixed $state, Get $get): mixed => self::isKepalaSekolah($get('jabatans')) ? $state : null)
+                    ->helperText('Pilih MA atau MTs untuk kepala sekolah. Satu unit hanya boleh punya satu kepala sekolah.')
+                    ->disabled(fn (): bool => ! self::canManageAccount())
+                    ->dehydrated(fn (): bool => self::canManageAccount()),
                 Select::make('jenis_kelamin')
                     ->label('Jenis Kelamin')
                     ->options([
@@ -174,5 +186,26 @@ class GuruForm
 
         return $waliKelasJabatanIds !== []
             && array_intersect($waliKelasJabatanIds, array_map('intval', $jabatans)) !== [];
+    }
+
+    private static function isKepalaSekolah(mixed $jabatans): bool
+    {
+        if (! is_array($jabatans) || $jabatans === []) {
+            return false;
+        }
+
+        $kepalaJabatanIds = Jabatan::query()
+            ->get(['id', 'nama_jabatan'])
+            ->filter(fn (Jabatan $jabatan): bool => in_array(
+                mb_strtolower(trim((string) $jabatan->nama_jabatan)),
+                ['kepala sekolah', 'kepala tim manajemen'],
+                true,
+            ))
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+
+        return $kepalaJabatanIds !== []
+            && array_intersect($kepalaJabatanIds, array_map('intval', $jabatans)) !== [];
     }
 }

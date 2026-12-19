@@ -13,10 +13,17 @@ class MataPelajaran extends Model
     /** @use HasFactory<MataPelajaranFactory> */
     use HasFactory;
 
+    /** @var array<string, string> */
+    public const KATEGORI = [
+        'reguler' => 'Reguler',
+        'lisan' => 'Ujian Lisan',
+    ];
+
     protected $fillable = [
         'kode_mapel',
         'nama_mapel',
         'unit',
+        'kategori',
     ];
 
     /** @return HasMany<ERapor, $this> */

@@ -25,6 +25,25 @@ class SiteSettingForm
                 TextInput::make('tagline')->label('Slogan')->required()->maxLength(255)->default($defaults['tagline']),
                 self::imageUpload('logo', 'Logo'),
             ])->columnSpanFull(),
+            Section::make('Kop Rapor Bahasa Arab')
+                ->description('Nama yayasan, nama madrasah per unit, lokasi, dan tempat tanda tangan pada rapor.')
+                ->schema([
+                    TextInput::make('foundation_name_ar')->label('Nama Yayasan (Arab)')->maxLength(255),
+                    TextInput::make('school_name_ma_ar')->label('Nama Madrasah MA (Arab)')->maxLength(255),
+                    TextInput::make('school_name_mts_ar')->label('Nama Madrasah MTs (Arab)')->maxLength(255),
+                    TextInput::make('location_ar')->label('Lokasi (Arab)')->maxLength(255),
+                    TextInput::make('sign_place_ar')->label('Tempat Tanda Tangan (Arab)')->maxLength(255),
+                ])->columns(2)->columnSpanFull(),
+            Section::make('Predikat Rapor')
+                ->description('Batas nilai minimal setiap predikat. Nilai di bawah batas Manqul Mauqotan menjadi Rosib (Tidak Lulus). Urutan batas harus menurun.')
+                ->schema([
+                    TextInput::make('predikat_mumtaz_min')->label('Mumtaz (Istimewa) minimal')->numeric()->minValue(0)->maxValue(100)->step(1)->required()->default($defaults['predikat_mumtaz_min'] ?? 90),
+                    TextInput::make('predikat_jayyid_jiddan_min')->label('Jayyid Jiddan (Sangat Baik) minimal')->numeric()->minValue(0)->maxValue(100)->step(1)->required()->default($defaults['predikat_jayyid_jiddan_min'] ?? 80),
+                    TextInput::make('predikat_jayyid_min')->label('Jayyid (Baik) minimal')->numeric()->minValue(0)->maxValue(100)->step(1)->required()->default($defaults['predikat_jayyid_min'] ?? 70),
+                    TextInput::make('predikat_maqbul_min')->label('Maqbul (Cukup/Diterima) minimal')->numeric()->minValue(0)->maxValue(100)->step(1)->required()->default($defaults['predikat_maqbul_min'] ?? 60),
+                    TextInput::make('predikat_dhoif_min')->label('Dhoif (Kurang/Lemah) minimal')->numeric()->minValue(0)->maxValue(100)->step(1)->required()->default($defaults['predikat_dhoif_min'] ?? 50),
+                    TextInput::make('predikat_manqul_min')->label('Manqul Mauqotan (Naik Bersyarat) minimal')->numeric()->minValue(0)->maxValue(100)->step(1)->required()->default($defaults['predikat_manqul_min'] ?? 40),
+                ])->columns(3)->columnSpanFull(),
             Section::make('Beranda')->schema([
                 TextInput::make('hero_title')->label('Judul Utama')->required()->maxLength(255)->default($defaults['hero_title']),
                 Textarea::make('hero_description')->label('Deskripsi Utama')->required()->rows(3)->maxLength(5000)->default($defaults['hero_description']),

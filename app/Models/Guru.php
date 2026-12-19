@@ -12,6 +12,7 @@ class Guru extends Model
     protected $fillable = [
         'user_id',
         'kelas_id',
+        'unit',
         'foto',
         'agama',
         'tempat_lahir',

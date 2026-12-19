@@ -41,6 +41,11 @@ class GurusTable
                     ->separator(',')
                     ->default('-')
                     ->searchable(),
+                TextColumn::make('unit')
+                    ->label('Unit Kepala Sekolah')
+                    ->badge()
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('jarak_rumah')
                     ->label('Jarak Rumah')
                     ->formatStateUsing(fn ($state) => round($state).' KM')

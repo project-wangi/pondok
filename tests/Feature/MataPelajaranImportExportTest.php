@@ -80,6 +80,7 @@ test('exports subject data with the same columns as the import format', function
         'kode_mapel' => 'MP001',
         'nama_mapel' => 'Fiqih',
         'unit' => 'MA',
+        'kategori' => 'lisan',
     ]);
 
     $path = tempnam(sys_get_temp_dir(), 'mapel-export-').'.xlsx';
@@ -88,7 +89,7 @@ test('exports subject data with the same columns as the import format', function
     unlink($path);
 
     expect($rows[0])->toBe(MataPelajaranWorkbook::HEADERS)
-        ->and($rows[1])->toBe(['MP001', 'Fiqih', 'MA']);
+        ->and($rows[1])->toBe(['MP001', 'Fiqih', 'MA', 'Ujian Lisan']);
 });
 
 test('offers a template with guided headers and unit choices', function () {
@@ -111,6 +112,7 @@ test('offers a template with guided headers and unit choices', function () {
         ->and($data[0])->toBe(MataPelajaranWorkbook::TEMPLATE_HEADERS)
         ->and($petunjuk)->toContain('PETUNJUK PENGISIAN')
         ->and($petunjuk)->toContain('PILIHAN UNIT')
+        ->and($petunjuk)->toContain('PILIHAN KATEGORI')
         ->and($petunjuk)->toContain('MA')
         ->and($petunjuk)->toContain('MTs');
 });
@@ -118,9 +120,9 @@ test('offers a template with guided headers and unit choices', function () {
 test('imports new subjects and normalizes the unit', function () {
     $path = mapelCsvFile([
         MataPelajaranWorkbook::HEADERS,
-        ['MP001', 'Fiqih', 'MA'],
-        ['', 'Bahasa Arab', ''],
-        ['', 'Bahasa Arab', 'mts'],
+        ['MP001', 'Fiqih', 'MA', 'Reguler'],
+        ['', 'Bahasa Arab', '', ''],
+        ['', 'Bahasa Arab', 'mts', 'Ujian Lisan'],
     ]);
 
     $hasil = app(MataPelajaranImporter::class)->import($path);
@@ -130,8 +132,8 @@ test('imports new subjects and normalizes the unit', function () {
         ->and($hasil['jumlah_gagal'])->toBe(0);
 
     expect(MataPelajaran::query()->where('kode_mapel', 'MP001')->value('unit'))->toBe('MA')
-        ->and(MataPelajaran::query()->where('nama_mapel', 'Bahasa Arab')->whereNull('unit')->exists())->toBeTrue()
-        ->and(MataPelajaran::query()->where('nama_mapel', 'Bahasa Arab')->where('unit', 'MTs')->exists())->toBeTrue();
+        ->and(MataPelajaran::query()->where('nama_mapel', 'Bahasa Arab')->whereNull('unit')->value('kategori'))->toBe('reguler')
+        ->and(MataPelajaran::query()->where('nama_mapel', 'Bahasa Arab')->where('unit', 'MTs')->value('kategori'))->toBe('lisan');
 });
 
 test('updates existing subjects matched by code or by name and unit', function () {
@@ -165,18 +167,20 @@ test('updates existing subjects matched by code or by name and unit', function (
 test('skips invalid rows and reports why', function () {
     $path = mapelCsvFile([
         MataPelajaranWorkbook::HEADERS,
-        ['', '', 'MA'],
-        ['', 'Unit Salah', 'SMP'],
-        ['', 'Mapel Valid', 'MA'],
+        ['', '', 'MA', 'Reguler'],
+        ['', 'Unit Salah', 'SMP', 'Reguler'],
+        ['', 'Kategori Salah', 'MA', 'Entah'],
+        ['', 'Mapel Valid', 'MA', 'Reguler'],
     ]);
 
     $hasil = app(MataPelajaranImporter::class)->import($path);
     unlink($path);
 
     expect($hasil['dibuat'])->toBe(1)
-        ->and($hasil['jumlah_gagal'])->toBe(2)
+        ->and($hasil['jumlah_gagal'])->toBe(3)
         ->and($hasil['gagal'][0])->toContain('Nama wajib')
         ->and($hasil['gagal'][1])->toContain('unit harus')
+        ->and($hasil['gagal'][2])->toContain('kategori harus')
         ->and(MataPelajaran::query()->where('nama_mapel', 'Mapel Valid')->exists())->toBeTrue();
 });
 

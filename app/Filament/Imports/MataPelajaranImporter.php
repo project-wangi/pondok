@@ -129,8 +129,14 @@ class MataPelajaranImporter
             return ['ok' => false, 'galat' => "{$label}: unit harus MA, MTs, atau dikosongkan."];
         }
 
+        $kategori = $this->kategori($ambil('kategori'));
+
+        if ($kategori === null) {
+            return ['ok' => false, 'galat' => "{$label}: kategori harus Reguler atau Ujian Lisan."];
+        }
+
         $kode = $ambil('kode');
-        $mapel = $this->cariMapel($kode, $nama, $unit);
+        $mapel = $this->cariMapel($kode, $nama, $unit, $kategori);
 
         if ($kode !== '' && $this->kodeDipakai($kode, $mapel)) {
             return ['ok' => false, 'galat' => "{$label}: kode {$kode} sudah dipakai mata pelajaran lain."];
@@ -140,6 +146,7 @@ class MataPelajaranImporter
             'kode_mapel' => $kode === '' ? null : $kode,
             'nama_mapel' => $nama,
             'unit' => $unit,
+            'kategori' => $kategori,
         ];
 
         try {
@@ -159,7 +166,7 @@ class MataPelajaranImporter
         }
     }
 
-    private function cariMapel(string $kode, string $nama, ?string $unit): ?MataPelajaran
+    private function cariMapel(string $kode, string $nama, ?string $unit, string $kategori): ?MataPelajaran
     {
         if ($kode !== '') {
             $mapel = MataPelajaran::query()->where('kode_mapel', $kode)->first();
@@ -172,6 +179,7 @@ class MataPelajaranImporter
         return MataPelajaran::query()
             ->whereRaw('lower(nama_mapel) = ?', [mb_strtolower($nama)])
             ->when($unit === null, fn ($query) => $query->whereNull('unit'), fn ($query) => $query->where('unit', $unit))
+            ->where('kategori', $kategori)
             ->first();
     }
 
@@ -191,6 +199,15 @@ class MataPelajaranImporter
             'ma' => Kelas::UNIT_MA,
             'mts' => Kelas::UNIT_MTS,
             default => false,
+        };
+    }
+
+    private function kategori(string $nilai): ?string
+    {
+        return match (mb_strtolower(trim($nilai))) {
+            '', 'reguler' => 'reguler',
+            'lisan', 'ujian lisan', 'ujian_lisan' => 'lisan',
+            default => null,
         };
     }
 

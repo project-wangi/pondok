@@ -19,6 +19,7 @@ class MataPelajaranWorkbook
         'Kode',
         'Nama',
         'Unit',
+        'Kategori',
     ];
 
     /** @var list<string> */
@@ -26,6 +27,7 @@ class MataPelajaranWorkbook
         'Kode',
         'Nama',
         'Unit (MA/MTs, kosong = semua)',
+        'Kategori (Reguler/Ujian Lisan)',
     ];
 
     /** @param Collection<int, MataPelajaran> $mapels */
@@ -78,6 +80,7 @@ class MataPelajaranWorkbook
                     (string) ($mapel->kode_mapel ?? ''),
                     (string) $mapel->nama_mapel,
                     (string) ($mapel->unit ?? ''),
+                    MataPelajaran::KATEGORI[$mapel->kategori ?? 'reguler'] ?? (string) ($mapel->kategori ?? ''),
                 ]));
             }
         } finally {
@@ -112,9 +115,13 @@ class MataPelajaranWorkbook
             ['Kode', 'Opsional dan harus unik. Jika kode sudah terdaftar, datanya diperbarui.'],
             ['Nama', 'Wajib diisi. Tanpa kode, pencocokan memakai Nama + Unit.'],
             ['Unit', 'Pilih MA atau MTs. Kosongkan bila mata pelajaran berlaku untuk semua unit.'],
+            ['Kategori', 'Pilih Reguler atau Ujian Lisan. Kosong berarti Reguler.'],
             [],
             ['PILIHAN UNIT'],
             array_values(Kelas::UNITS),
+            [],
+            ['PILIHAN KATEGORI'],
+            array_values(MataPelajaran::KATEGORI),
         ];
     }
 }

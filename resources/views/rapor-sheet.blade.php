@@ -1,176 +1,227 @@
-<article class="rapor-sheet" aria-label="Rapor {{ $rapor['student']['nama'] }}">
-    <header class="rapor-sheet-header">
-        <div class="rapor-sheet-cop">
-            @if (filled($rapor['school_logo_url'] ?? null))
-                <img
-                    class="rapor-sheet-logo"
-                    src="{{ $rapor['school_logo_url'] }}"
-                    alt="Logo {{ $rapor['school_name'] }}"
-                >
-            @endif
-            <div class="rapor-sheet-school">
-                <p class="rapor-school">{{ $rapor['school_name'] }}</p>
-                @if ($rapor['school_address'] !== '')
-                    <p class="rapor-school-address">{{ $rapor['school_address'] }}</p>
-                @endif
-            </div>
+@include('rapor-doc-styles')
+
+<article class="rapor-doc" aria-label="Rapor {{ $rapor['student']['nama'] }}">
+    <header class="rapor-doc-cop">
+        <div class="rapor-doc-cop-text">
+            <p class="rapor-doc-cop-foundation ar">{{ $rapor['foundation_ar'] }}</p>
+            <p class="rapor-doc-cop-school ar">{{ $rapor['school_name_ar'] }}</p>
+            <p class="rapor-doc-cop-location ar">{{ $rapor['location_ar'] }}</p>
         </div>
-        <h2 class="rapor-sheet-title">LAPORAN HASIL BELAJAR</h2>
-        <p class="rapor-sheet-subtitle">
-            UJIAN AKHIR SEMESTER {{ mb_strtoupper($rapor['semester']) }} {{ $rapor['tahun_ajaran'] }}
-        </p>
+        <div class="rapor-doc-cop-logo">
+            @if (filled($rapor['school_logo_url'] ?? null))
+                <img src="{{ $rapor['school_logo_url'] }}" alt="Logo {{ $rapor['school_name'] }}">
+            @endif
+        </div>
     </header>
 
-    <dl class="rapor-identity">
-        <div>
-            <dt>Nama</dt>
-            <dd>{{ $rapor['student']['nama'] }}</dd>
-        </div>
-        <div>
-            <dt>NISM</dt>
-            <dd>{{ $rapor['student']['nis'] ?? '—' }}</dd>
-        </div>
-        <div>
-            <dt>Kelas</dt>
-            <dd>{{ $rapor['class'] }}</dd>
-        </div>
-        <div>
-            <dt>NISN</dt>
-            <dd>{{ $rapor['student']['nisn'] ?? '—' }}</dd>
-        </div>
-        <div>
-            <dt>Tahun Pelajaran</dt>
-            <dd>{{ $rapor['tahun_ajaran'] }}</dd>
-        </div>
-        <div>
-            <dt>No. Absen</dt>
-            <dd>{{ $rapor['student']['no_absen'] }}</dd>
-        </div>
-    </dl>
+    <div class="rapor-doc-rule"></div>
 
-    <table class="rapor-sheet-table rapor-score-table">
+    <h2 class="rapor-doc-title ar">كشف الدرجات</h2>
+    <p class="rapor-doc-exam ar">
+        لامتحان الفصل الدراسي {{ $rapor['semester_ar'] }}
+        {{ $rapor['tahun_ajaran_ar'] }} م /
+        {{ $rapor['hijri_awal_arab'] }} ـ {{ $rapor['hijri_akhir_arab'] }} هـ
+    </p>
+
+    <section class="rapor-doc-identity">
+        <span class="rapor-doc-id-figure">
+            <span class="rapor-doc-id-value">{{ $rapor['student']['no_absen'] }}</span>
+            <span class="rapor-doc-id-colon">:</span>
+        </span>
+        <span class="rapor-doc-id-label">No.Absen / <span class="ar">رقم دفتر القيد</span></span>
+        <span class="rapor-doc-id-figure">
+            <span class="rapor-doc-id-value">{{ $rapor['student']['nama'] }}</span>
+            <span class="rapor-doc-id-colon">:</span>
+        </span>
+        <span class="rapor-doc-id-label rapor-doc-id-label--end ar">إسم طلب</span>
+
+        <span class="rapor-doc-id-figure">
+            <span class="rapor-doc-id-value">{{ $rapor['student']['nis'] ?? '—' }}</span>
+            <span class="rapor-doc-id-colon">:</span>
+        </span>
+        <span class="rapor-doc-id-label">NIM / <span class="ar">رقم تعريف المدرسة</span></span>
+        <span class="rapor-doc-id-figure">
+            <span class="rapor-doc-id-value ar">{{ $rapor['class_ar'] }}</span>
+            <span class="rapor-doc-id-colon">:</span>
+        </span>
+        <span class="rapor-doc-id-label rapor-doc-id-label--end ar">فصل</span>
+
+        <span class="rapor-doc-id-figure">
+            <span class="rapor-doc-id-value">{{ $rapor['student']['nisn'] ?? '—' }}</span>
+            <span class="rapor-doc-id-colon">:</span>
+        </span>
+        <span class="rapor-doc-id-label">NISN / <span class="ar">رقم تعريف الطالب الوطني</span></span>
+        <span class="rapor-doc-id-figure">
+            <span class="rapor-doc-id-value ar">{{ $rapor['tahun_ajaran_ar'] }}</span>
+            <span class="rapor-doc-id-colon">:</span>
+        </span>
+        <span class="rapor-doc-id-label rapor-doc-id-label--end ar">دروس السنة</span>
+    </section>
+
+    <table class="rapor-doc-table">
         <caption class="presensi-sr-only">Nilai mata pelajaran {{ $rapor['student']['nama'] }}</caption>
+        <colgroup>
+            <col style="width: 3%">
+            <col style="width: 14%">
+            <col style="width: 5%">
+            <col style="width: 6%">
+            <col style="width: 16%">
+            <col style="width: 21%">
+            <col style="width: 6%">
+            <col style="width: 24%">
+            <col style="width: 5%">
+        </colgroup>
         <thead>
             <tr>
-                <th scope="col" class="rapor-no-col">No</th>
-                <th scope="col">Mata Pelajaran</th>
-                <th scope="col" class="rapor-kkm-col">KKM</th>
-                <th scope="col" class="rapor-score-col">Angka</th>
-                <th scope="col" class="rapor-letter-col">Huruf</th>
+                <th scope="col" rowspan="2">No.</th>
+                <th scope="col" rowspan="2">Mata Pelajaran</th>
+                <th scope="col" rowspan="2">KKM</th>
+                <th scope="col" colspan="2">Nilai Hasil Belajar</th>
+                <th scope="col" colspan="4" class="ar">نتائج التمرين</th>
+            </tr>
+            <tr>
+                <th scope="col">Angka</th>
+                <th scope="col">Huruf</th>
+                <th scope="col" class="ar">اللفظ</th>
+                <th scope="col" class="ar">الرقم</th>
+                <th scope="col" class="ar">الفنون</th>
+                <th scope="col" class="ar">النمرة</th>
             </tr>
         </thead>
         <tbody>
-            @forelse ($rapor['subjects'] as $index => $subject)
-                <tr>
-                    <td class="rapor-no-col presensi-numeric">{{ $index + 1 }}</td>
-                    <td class="rapor-subject-name">{{ $subject['nama'] }}</td>
-                    <td class="rapor-kkm-col presensi-numeric">{{ $subject['kkm'] ?? '—' }}</td>
-                    <td @class([
-                        'rapor-score-col',
-                        'presensi-numeric',
-                        'rapor-below-kkm' => $subject['angka'] !== null
-                            && $subject['kkm'] !== null
-                            && $subject['angka'] < $subject['kkm'],
-                    ])>{{ $subject['angka'] ?? '—' }}</td>
-                    <td class="rapor-letter-col">{{ $subject['huruf'] ?? '—' }}</td>
-                </tr>
+            @forelse ($rapor['subjects_reguler'] as $subject)
+                @include('rapor-doc-row', ['subject' => $subject])
             @empty
-                <tr>
-                    <td colspan="5" class="rapor-empty-cell">Belum ada mata pelajaran untuk kelas ini.</td>
-                </tr>
+                @if ($rapor['subjects_lisan'] === [])
+                    <tr>
+                        <td colspan="9" class="rapor-doc-empty">Belum ada mata pelajaran untuk kelas ini.</td>
+                    </tr>
+                @endif
             @endforelse
+
+            @if ($rapor['subjects_lisan'] !== [])
+                <tr class="rapor-doc-section">
+                    <td colspan="5">UJIAN LISAN</td>
+                    <td colspan="4" class="ar">امتحان شفهي</td>
+                </tr>
+
+                @foreach ($rapor['subjects_lisan'] as $subject)
+                    @include('rapor-doc-row', ['subject' => $subject])
+                @endforeach
+            @endif
         </tbody>
+        <tfoot>
+            <tr class="rapor-doc-summary">
+                <td colspan="2">Jumlah nilai</td>
+                <td></td>
+                <td class="rapor-doc-center">{{ $rapor['jumlah'] ?? '' }}</td>
+                <td colspan="2"></td>
+                <td class="rapor-doc-center ar">{{ $rapor['jumlah_arab'] }}</td>
+                <td class="ar" colspan="2">الجملة</td>
+            </tr>
+            <tr class="rapor-doc-summary">
+                <td colspan="2">Rata rata</td>
+                <td></td>
+                <td class="rapor-doc-center">{{ $rapor['rata_rata'] ?? '' }}</td>
+                <td colspan="2"></td>
+                <td class="rapor-doc-center ar">{{ $rapor['rata_rata_arab'] }}</td>
+                <td class="ar" colspan="2">الْمُتَوَسِّطُ</td>
+            </tr>
+            <tr class="rapor-doc-summary">
+                <td colspan="2">Predikat</td>
+                <td colspan="2" class="rapor-doc-center">{{ $rapor['predikat'] }}</td>
+                <td colspan="2" class="rapor-doc-center ar">{{ $rapor['predikat_ar'] }}</td>
+                <td colspan="3" class="ar">التَّقْدِيْرُ</td>
+            </tr>
+            <tr class="rapor-doc-summary">
+                <td colspan="2">Peringkat Kelas</td>
+                <td colspan="2" class="rapor-doc-center">{{ $rapor['peringkat'] ?? '' }}</td>
+                <td colspan="2" class="rapor-doc-center">
+                    @if ($rapor['peringkat'] !== null)
+                        Dari {{ $rapor['jumlah_siswa'] }} Siswa
+                    @endif
+                </td>
+                <td class="rapor-doc-center ar">{{ $rapor['peringkat_arab'] }}</td>
+                <td class="ar" colspan="2">
+                    التَّرْتِيْبُ
+                    @if ($rapor['peringkat'] !== null)
+                        — من {{ $rapor['jumlah_siswa_arab'] }} طالبا
+                    @endif
+                </td>
+            </tr>
+        </tfoot>
     </table>
 
-    <div class="rapor-summary">
-        <div>
-            <span>Jumlah Nilai</span>
-            <strong>{{ $rapor['jumlah'] ?? '—' }}</strong>
-        </div>
-        <div>
-            <span>Rata-rata</span>
-            <strong>{{ $rapor['rata_rata'] ?? '—' }}</strong>
-        </div>
-        <div>
-            <span>Peringkat Kelas</span>
-            <strong>
-                @if ($rapor['peringkat'] !== null)
-                    {{ $rapor['peringkat'] }} dari {{ $rapor['jumlah_siswa'] }}
-                @else
-                    —
-                @endif
-            </strong>
-        </div>
-        <div>
-            <span>Peminatan</span>
-            <strong>{{ $rapor['peminatan'] !== '' ? $rapor['peminatan'] : '—' }}</strong>
-        </div>
-    </div>
+    <p class="rapor-doc-kkm-note">*) {{ $rapor['catatan_kkm'] }}</p>
 
-    <div class="rapor-sheet-columns">
-        <section class="rapor-block">
-            <h3>Kepribadian</h3>
-            <table class="rapor-sheet-table rapor-small-table">
+    <section class="rapor-doc-bottom">
+        <div class="rapor-doc-block">
+            <table class="rapor-doc-mini">
                 <thead>
                     <tr>
-                        <th scope="col">Aspek</th>
-                        <th scope="col" class="rapor-score-col">Angka</th>
-                        <th scope="col" class="rapor-letter-col">Huruf</th>
+                        <th colspan="3">Kepribadian</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($rapor['kepribadian'] as $aspect)
+                    @foreach ($rapor['kepribadian'] as $index => $aspek)
                         <tr>
-                            <td class="rapor-subject-name">{{ $aspect['label'] }}</td>
-                            <td class="rapor-score-col presensi-numeric">{{ $aspect['angka'] ?? '—' }}</td>
-                            <td class="rapor-letter-col">{{ $aspect['huruf'] ?? '—' }}</td>
+                            <td class="rapor-doc-mini-no">{{ $index + 1 }}.</td>
+                            <td>{{ $aspek['label'] }}</td>
+                            <td class="rapor-doc-mini-score">{{ $aspek['angka'] ?? '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-        </section>
+        </div>
 
-        <section class="rapor-block">
-            <h3>Ketidakhadiran</h3>
-            <table class="rapor-sheet-table rapor-small-table">
+        <div class="rapor-doc-block">
+            <table class="rapor-doc-mini">
                 <thead>
                     <tr>
-                        <th scope="col">Keterangan</th>
-                        <th scope="col" class="rapor-score-col">Jumlah</th>
+                        <th>Ketidakhadiran</th>
+                        <th class="ar">كشف الغياب</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="rapor-subject-name">Sakit</td>
-                        <td class="rapor-score-col presensi-numeric">{{ $rapor['ketidakhadiran']['sakit'] }}</td>
-                    </tr>
-                    <tr>
-                        <td class="rapor-subject-name">Izin</td>
-                        <td class="rapor-score-col presensi-numeric">{{ $rapor['ketidakhadiran']['izin'] }}</td>
-                    </tr>
-                    <tr>
-                        <td class="rapor-subject-name">Alpa</td>
-                        <td class="rapor-score-col presensi-numeric">{{ $rapor['ketidakhadiran']['alpa'] }}</td>
-                    </tr>
+                    @foreach ([
+                        ['label' => '1. Sakit', 'arab' => 'بعذر', 'key' => 'sakit'],
+                        ['label' => '2. Izin', 'arab' => 'بغير عذر', 'key' => 'izin'],
+                        ['label' => '3. Alpha', 'arab' => 'بغير بيان', 'key' => 'alpa'],
+                    ] as $hadir)
+                        <tr>
+                            <td>{{ $hadir['label'] }}</td>
+                            <td class="ar">{{ $hadir['arab'] }}</td>
+                            <td class="rapor-doc-mini-score">{{ $rapor['ketidakhadiran'][$hadir['key']] }}</td>
+                            <td class="rapor-doc-mini-no ar">{{ \App\Support\RaporBilingual::angkaArab($rapor['ketidakhadiran'][$hadir['key']]) }}</td>
+                        </tr>
+                    @endforeach
                 </tbody>
             </table>
-        </section>
+        </div>
+    </section>
+
+    <div class="rapor-doc-decision">
+        <span>Keputusan :</span>
+        <strong>{{ $rapor['keputusan'] ?? '—' }}</strong>
+        @if (filled($rapor['keputusan_ar'] ?? null))
+            <span class="ar">{{ $rapor['keputusan_ar'] }}</span>
+        @endif
     </div>
 
-    <p class="rapor-note">{{ $rapor['catatan'] }}</p>
+    <p class="rapor-doc-date ar">تحريرا {{ $rapor['sign_place_ar'] }}، {{ $rapor['tanggal_ar'] }}</p>
 
-    <div class="rapor-signatures">
+    <footer class="rapor-doc-signatures">
         <div>
-            <span>Kepala Madrasah</span>
-            <strong>{{ $rapor['kepala_madrasah'] ?? '—' }}</strong>
+            <span class="ar">إمضاء ولي الامر</span>
+            <strong>{{ $rapor['orang_tua'] ?: '................' }}</strong>
         </div>
         <div>
-            <span>Wali Kelas</span>
+            <span class="ar">إمضاء ولي الفصل</span>
             <strong>{{ $rapor['wali_kelas'] ?? '—' }}</strong>
         </div>
         <div>
-            <span>Orang Tua/Wali</span>
-            <strong>{{ $rapor['orang_tua'] ?: '................' }}</strong>
+            <span class="ar">رئيس المدرسة</span>
+            <strong>{{ $rapor['kepala_madrasah'] ?? '—' }}</strong>
         </div>
-    </div>
+    </footer>
 </article>

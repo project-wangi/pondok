@@ -16,7 +16,9 @@ use App\Models\RaporKepribadian;
 use App\Models\SesiMengajar;
 use App\Models\SikapKeaktifan;
 use App\Models\SiteSetting;
+use App\Support\RaporBilingual;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -493,13 +495,38 @@ class RaporAdmin extends Page
         $scores = $matrix[$murid->id] ?? [];
 
         $subjects = $this->subjectsForClass($kelas->id, $period)
-            ->map(fn (MataPelajaran $subject): array => [
-                'nama' => $subject->nama_mapel,
-                'kkm' => $scores[$subject->id]['kkm'] ?? null,
-                'angka' => $scores[$subject->id]['angka'] ?? null,
-                'huruf' => RaporKepribadian::hurufUntuk($scores[$subject->id]['angka'] ?? null),
-            ])
+            ->values()
+            ->map(function (MataPelajaran $subject) use ($scores): array {
+                $angka = $scores[$subject->id]['angka'] ?? null;
+                $kkm = $scores[$subject->id]['kkm'] ?? null;
+
+                return [
+                    'nama' => $subject->nama_mapel,
+                    'nama_ar' => RaporBilingual::namaMapel($subject->nama_mapel),
+                    'kategori' => $subject->kategori ?? 'reguler',
+                    'kkm' => $kkm,
+                    'angka' => $angka,
+                    'angka_arab' => RaporBilingual::angkaArab($angka),
+                    'huruf' => RaporKepribadian::hurufUntuk($angka),
+                    'terbilang' => RaporBilingual::terbilang($angka),
+                    'lafal_ar' => RaporBilingual::lafalArab($angka),
+                    'di_bawah_kkm' => $angka !== null && $kkm !== null && $angka < $kkm,
+                ];
+            })
             ->values();
+
+        $subjectsReguler = $subjects->where('kategori', '!=', 'lisan')->values();
+        $subjectsLisan = $subjects->where('kategori', 'lisan')->values();
+        $subjects = $subjectsReguler->concat($subjectsLisan)
+            ->values()
+            ->map(function (array $subject, int $index): array {
+                $subject['nomor'] = $index + 1;
+                $subject['nomor_arab'] = RaporBilingual::angkaArab($index + 1);
+
+                return $subject;
+            });
+        $subjectsReguler = $subjects->where('kategori', '!=', 'lisan')->values();
+        $subjectsLisan = $subjects->where('kategori', 'lisan')->values();
 
         $angka = $subjects->pluck('angka')->filter(fn (mixed $value): bool => $value !== null);
         $jumlah = $angka->isEmpty() ? null : (int) $angka->sum();
@@ -523,10 +550,7 @@ class RaporAdmin extends Page
             ->where('kelas_id', $kelas->id)
             ->with('user')
             ->first();
-        $kepalaMadrasah = Guru::query()
-            ->whereHas('jabatans', fn (Builder $query): Builder => $query->where('nama_jabatan', 'Kepala Tim Manajemen'))
-            ->with('user')
-            ->first();
+        $kepalaMadrasah = $this->kepalaSekolah($kelas->unit);
         $school = SiteSetting::current();
         $noAbsen = Murid::query()
             ->aktif()
@@ -536,14 +560,61 @@ class RaporAdmin extends Page
             ->pluck('id')
             ->search($murid->id);
 
+        $batasPredikat = [
+            'mumtaz' => (int) $school->predikat_mumtaz_min,
+            'jayyid_jiddan' => (int) $school->predikat_jayyid_jiddan_min,
+            'jayyid' => (int) $school->predikat_jayyid_min,
+            'maqbul' => (int) $school->predikat_maqbul_min,
+            'dhoif' => (int) $school->predikat_dhoif_min,
+            'manqul' => (int) $school->predikat_manqul_min,
+        ];
+
+        $predikat = RaporBilingual::predikat($rataRata, $batasPredikat);
+        $keputusan = match ($predikat['kunci']) {
+            'kosong' => null,
+            'rosib' => 'Tidak Lulus',
+            'manqul' => 'Naik Bersyarat',
+            default => 'Naik',
+        };
+        $keputusanArab = match ($predikat['kunci']) {
+            'kosong' => null,
+            'rosib' => 'رَاسِبٌ',
+            'manqul' => 'مَنْقُوْلٌ مُؤَقَّتًا',
+            default => 'مَنْقُوْلٌ',
+        };
+
+        $foundationAr = filled($school->foundation_name_ar)
+            ? $school->foundation_name_ar
+            : RaporBilingual::FOUNDATION_AR;
+        $schoolNameAr = match ($kelas->unit) {
+            Kelas::UNIT_MA => filled($school->school_name_ma_ar) ? $school->school_name_ma_ar : RaporBilingual::SCHOOL_MA_AR,
+            Kelas::UNIT_MTS => filled($school->school_name_mts_ar) ? $school->school_name_mts_ar : RaporBilingual::SCHOOL_MTS_AR,
+            default => $school->school_name,
+        };
+        $locationAr = filled($school->location_ar) ? $school->location_ar : RaporBilingual::LOCATION_AR;
+        $signPlaceAr = filled($school->sign_place_ar) ? $school->sign_place_ar : RaporBilingual::SIGN_PLACE_AR;
+        $hijri = RaporBilingual::hijriSpan((string) $period['tahun_ajaran']);
+
         return [
             'school_name' => (string) $school->school_name,
             'school_address' => (string) ($school->address ?? ''),
             'school_logo' => (string) ($school->logo ?? ''),
             'school_logo_url' => $school->logoUrl(),
+            'foundation_ar' => $foundationAr,
+            'school_name_ar' => $schoolNameAr,
+            'location_ar' => $locationAr,
+            'sign_place_ar' => $signPlaceAr,
+            'unit' => $kelas->unit,
             'semester' => $period['semester'],
+            'semester_ar' => RaporBilingual::semesterArab((string) $period['semester']),
             'tahun_ajaran' => $period['tahun_ajaran'],
+            'tahun_ajaran_ar' => RaporBilingual::tahunAjaranArab((string) $period['tahun_ajaran']),
+            'hijri_awal' => $hijri['awal'],
+            'hijri_akhir' => $hijri['akhir'],
+            'hijri_awal_arab' => RaporBilingual::angkaArab($hijri['awal']),
+            'hijri_akhir_arab' => RaporBilingual::angkaArab($hijri['akhir']),
             'class' => (string) $kelas->nama_kelas,
+            'class_ar' => RaporBilingual::kelasArab((string) $kelas->nama_kelas),
             'student' => [
                 'nama' => (string) $murid->nama,
                 'nis' => $murid->nis,
@@ -551,18 +622,66 @@ class RaporAdmin extends Page
                 'no_absen' => (int) $noAbsen + 1,
             ],
             'subjects' => $subjects->all(),
+            'subjects_reguler' => $subjectsReguler->all(),
+            'subjects_lisan' => $subjectsLisan->all(),
             'jumlah' => $jumlah,
+            'jumlah_arab' => RaporBilingual::angkaArab($jumlah),
             'rata_rata' => $rataRata,
+            'rata_rata_arab' => RaporBilingual::angkaArab($rataRata),
+            'predikat' => $predikat['label'],
+            'predikat_ar' => $predikat['arab'],
+            'predikat_arti' => $predikat['arti'],
+            'keputusan' => $keputusan,
+            'keputusan_ar' => $keputusanArab,
             'peringkat' => $rankedRow['peringkat'] ?? null,
+            'peringkat_arab' => RaporBilingual::angkaArab($rankedRow['peringkat'] ?? null),
             'jumlah_siswa' => $ranked->count(),
+            'jumlah_siswa_arab' => RaporBilingual::angkaArab($ranked->count()),
             'peminatan' => $murid->jenisPeminatans->pluck('nama_peminatan')->implode(', '),
             'kepribadian' => $kepribadianRows->all(),
             'ketidakhadiran' => $this->ketidakhadiran($murid, $kelas->id, $period),
             'wali_kelas' => $waliKelas?->user?->name,
             'kepala_madrasah' => $kepalaMadrasah?->user?->name,
             'orang_tua' => $this->namaOrangTua($murid),
+            'tanggal_ar' => RaporBilingual::tanggalArab(CarbonImmutable::now()),
+            'catatan_kkm' => 'KKM = Kriteria Ketuntasan Belajar Minimal',
             'catatan' => 'Nilai KKM adalah batas minimal ketuntasan. Sel angka dan huruf yang kosong berarti guru belum mengirim e-Rapor untuk mata pelajaran tersebut.',
         ];
+    }
+
+    /**
+     * Kepala sekolah untuk unit kelas: utamakan yang unitnya sama, lalu
+     * kepala sekolah tanpa unit, lalu kepala tim manajemen sebagai cadangan.
+     */
+    private function kepalaSekolah(?string $unit): ?Guru
+    {
+        $jabatanKepala = ['Kepala Sekolah', 'Kepala Tim Manajemen'];
+
+        $kandidat = [];
+
+        if (filled($unit)) {
+            $kandidat[] = Guru::query()
+                ->where('unit', $unit)
+                ->whereHas('jabatans', fn (Builder $query): Builder => $query->whereIn('nama_jabatan', $jabatanKepala))
+                ->with('user');
+        }
+
+        $kandidat[] = Guru::query()
+            ->whereHas('jabatans', fn (Builder $query): Builder => $query->where('nama_jabatan', 'Kepala Sekolah'))
+            ->with('user');
+        $kandidat[] = Guru::query()
+            ->whereHas('jabatans', fn (Builder $query): Builder => $query->where('nama_jabatan', 'Kepala Tim Manajemen'))
+            ->with('user');
+
+        foreach ($kandidat as $query) {
+            $guru = $query->first();
+
+            if ($guru !== null) {
+                return $guru;
+            }
+        }
+
+        return null;
     }
 
     /**

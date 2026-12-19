@@ -55,6 +55,9 @@ class SiteSetting extends Model
         'logo', 'about_title', 'about_body', 'address', 'email', 'phone',
         'registration_label', 'registration_url', 'shortcuts', 'stats',
         'programs', 'rankings', 'excellence_features', 'partners',
+        'foundation_name_ar', 'school_name_ma_ar', 'school_name_mts_ar', 'location_ar', 'sign_place_ar',
+        'predikat_mumtaz_min', 'predikat_jayyid_jiddan_min', 'predikat_jayyid_min',
+        'predikat_maqbul_min', 'predikat_dhoif_min', 'predikat_manqul_min',
     ];
 
     protected $attributes = [
@@ -78,6 +81,17 @@ class SiteSetting extends Model
         'rankings' => '[]',
         'excellence_features' => '[]',
         'partners' => '[]',
+        'foundation_name_ar' => 'مؤسسة المعهد التربية الإسلامية السلفية الشافعية',
+        'school_name_ma_ar' => 'مدرسة العالية السلفية الشافعية',
+        'school_name_mts_ar' => 'مدرسة الثانوية السلفية الشافعية',
+        'location_ar' => 'سيمارجا كانور بوجونيكورو إندونيسيا',
+        'sign_place_ar' => 'بكيكر',
+        'predikat_mumtaz_min' => 90,
+        'predikat_jayyid_jiddan_min' => 80,
+        'predikat_jayyid_min' => 70,
+        'predikat_maqbul_min' => 60,
+        'predikat_dhoif_min' => 50,
+        'predikat_manqul_min' => 40,
     ];
 
     protected static function booted(): void
@@ -87,6 +101,34 @@ class SiteSetting extends Model
                 throw ValidationException::withMessages([
                     'school_name' => 'Pengaturan website hanya boleh menggunakan ID 1.',
                 ]);
+            }
+
+            $batasPredikat = [
+                'predikat_mumtaz_min' => 'Mumtaz',
+                'predikat_jayyid_jiddan_min' => 'Jayyid Jiddan',
+                'predikat_jayyid_min' => 'Jayyid',
+                'predikat_maqbul_min' => 'Maqbul',
+                'predikat_dhoif_min' => 'Dhoif',
+                'predikat_manqul_min' => 'Manqul Mauqotan',
+            ];
+            $sebelumnya = null;
+
+            foreach ($batasPredikat as $kolom => $label) {
+                $nilai = (int) $settings->getAttribute($kolom);
+
+                if ($nilai < 0 || $nilai > 100) {
+                    throw ValidationException::withMessages([
+                        $kolom => 'Nilai minimal '.$label.' harus antara 0 dan 100.',
+                    ]);
+                }
+
+                if ($sebelumnya !== null && $nilai >= $sebelumnya['nilai']) {
+                    throw ValidationException::withMessages([
+                        $kolom => 'Nilai minimal '.$label.' harus lebih kecil dari '.$sebelumnya['label'].'.',
+                    ]);
+                }
+
+                $sebelumnya = ['nilai' => $nilai, 'label' => $label];
             }
         });
 
@@ -112,6 +154,12 @@ class SiteSetting extends Model
             'rankings' => 'array',
             'excellence_features' => 'array',
             'partners' => 'array',
+            'predikat_mumtaz_min' => 'integer',
+            'predikat_jayyid_jiddan_min' => 'integer',
+            'predikat_jayyid_min' => 'integer',
+            'predikat_maqbul_min' => 'integer',
+            'predikat_dhoif_min' => 'integer',
+            'predikat_manqul_min' => 'integer',
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MataPelajarans\Schemas;
 
 use App\Models\Kelas;
+use App\Models\MataPelajaran;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -23,6 +24,11 @@ class MataPelajaranForm
                     ->options(Kelas::UNITS)
                     ->placeholder('Semua unit')
                     ->native(false),
+                Select::make('kategori')
+                    ->label('Kategori')
+                    ->options(MataPelajaran::KATEGORI)
+                    ->default('reguler')
+                    ->required(),
             ]);
     }
 }

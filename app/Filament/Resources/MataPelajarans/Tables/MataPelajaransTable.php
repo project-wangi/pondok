@@ -44,6 +44,11 @@ class MataPelajaransTable
                     ->badge()
                     ->placeholder('—')
                     ->sortable(),
+                TextColumn::make('kategori')
+                    ->label('Kategori')
+                    ->formatStateUsing(fn (?string $state): string => MataPelajaran::KATEGORI[$state ?? 'reguler'] ?? (string) $state)
+                    ->badge()
+                    ->color(fn (?string $state): string => $state === 'lisan' ? 'warning' : 'gray'),
                 TextColumn::make('kkm_rapor')
                     ->label('KKM')
                     ->tooltip('Diambil dari KKM yang diisi guru pada e-Rapor. Angka bertanda (default) berarti guru belum menyimpan e-Rapor.')
