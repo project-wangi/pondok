@@ -4353,6 +4353,13 @@ body:has(.slip-gaji-page),
     color: var(--gray-600);
 }
 
+.auth-subheading-link {
+    color: var(--pondok-accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .auth-footnote {
     margin: 0;
     text-align: center;

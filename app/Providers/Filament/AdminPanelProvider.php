@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\RequestPasswordReset;
+use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\JadwalPelajarans\Pages\ListJadwalPelajarans;
 use App\Filament\Resources\Murids\Pages\ListMurids;
@@ -43,6 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->topNavigation()
             ->globalSearch(false)
             ->login(Login::class)
+            ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             ->colors([
                 'primary' => Color::hex('#0f6b6b'),
                 'gray' => Color::Stone,
