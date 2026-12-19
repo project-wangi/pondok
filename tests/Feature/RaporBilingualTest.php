@@ -19,6 +19,7 @@ test('spells numbers in indonesian and arabic', function () {
 test('maps subject names, classes, semesters, and dates to arabic', function () {
     expect(RaporBilingual::namaMapel('Matematika'))->toBe('رِيَاضِيَّاتٌ')
         ->and(RaporBilingual::namaMapel('Bahasa Arab'))->toBe('اللُّغَةُ الْعَرَبِيَّةُ')
+        ->and(RaporBilingual::namaMapel("Al-Qur'an Hadits"))->toBe('الْقُرْآنُ وَالْحَدِيثُ')
         ->and(RaporBilingual::namaMapel('Mapel Baru'))->toBe('Mapel Baru')
         ->and(RaporBilingual::kelasArab('VII'))->toBe('الفصل السابع')
         ->and(RaporBilingual::kelasArab('X A'))->toBe('الفصل العاشر')
