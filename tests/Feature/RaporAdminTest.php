@@ -811,15 +811,18 @@ test('shows the homeroom class field only when Wali Kelas is selected', function
     expect($guru->fresh()->kelas_id)->toBe($kelas->id);
 });
 
-test('shows the school unit field only when Kepala Sekolah is selected', function () {
+test('shows the school unit field only for Kepala Sekolah, not Kepala Tim Management', function () {
     $admin = User::factory()->create();
     $guru = raporGuruWithPermission($admin);
     $bendahara = Jabatan::create(['nama_jabatan' => 'Bendahara', 'gaji' => 500000]);
     $kepala = Jabatan::create(['nama_jabatan' => 'Kepala Sekolah', 'gaji' => 0]);
+    $kepalaTimManagement = Jabatan::create(['nama_jabatan' => 'Kepala Tim Management', 'gaji' => 0]);
     $this->actingAs($admin);
 
     Livewire::test(EditGuru::class, ['record' => $guru->getRouteKey()])
         ->fillForm(['jabatans' => [$bendahara->id]])
+        ->assertFormFieldHidden('unit')
+        ->fillForm(['jabatans' => [$kepalaTimManagement->id]])
         ->assertFormFieldHidden('unit')
         ->fillForm(['jabatans' => [$kepala->id]])
         ->assertFormFieldVisible('unit')

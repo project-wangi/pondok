@@ -198,7 +198,7 @@ class GuruForm
             ->get(['id', 'nama_jabatan'])
             ->filter(fn (Jabatan $jabatan): bool => in_array(
                 mb_strtolower(trim((string) $jabatan->nama_jabatan)),
-                ['kepala sekolah', 'kepala tim manajemen'],
+                ['kepala sekolah'],
                 true,
             ))
             ->pluck('id')
